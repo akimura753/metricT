@@ -8,7 +8,7 @@ fmt_table <- function(t) {
     Comparison = t$comparison, Band = t$band,
     `DC(wPLI) %` = sprintf("%.1f", t$DC_wPLI), `DC(MSC) %` = sprintf("%.1f", t$DC_MSC),
     `T (pp)` = sprintf("%+.1f", t$T), Reversal = ifelse(t$reversal, "YES", ""),
-    `p (raw)` = sprintf("%.3f", t$p_raw), `min attainable p` = sprintf("%.3f", t$p_min), `p (Bonferroni)` = sprintf("%.3f", t$p_bonferroni),
+    `p (raw)` = sprintf("%.3f", t$p_raw), `p (complete reversal)` = sprintf("%.3f", t$p_min), `max |T|` = sprintf("%.0f", t$T_attain), `min attainable p` = sprintf("%.3f", t$p_attain), `p (Bonferroni)` = sprintf("%.3f", t$p_bonferroni),
     `p (Holm)` = sprintf("%.3f", t$p_holm), `q (BH)` = sprintf("%.3f", t$q_BH),
     `p (Westfall-Young)` = ifelse(is.na(t$p_WY), "", sprintf("%.3f", t$p_WY)),
     check.names = FALSE, stringsAsFactors = FALSE)
