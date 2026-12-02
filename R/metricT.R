@@ -85,10 +85,18 @@ mt_wy_maxt <- function(T_obs, T_perm, exact = FALSE) {
 #' @param progress Optional function called with the fraction completed.
 #' @return Object of class \code{metricT}: \code{table} (one row per
 #'   condition), \code{T_perm}, and settings. Column \code{p_min} is the
-#'   smallest p-value attainable in that condition (the permutation
-#'   probability of |T| = 100 pp); because DC keeps only the sign of each
-#'   mean difference, strongly dependent features can make even a complete
-#'   reversal non-significant, and \code{p_min} shows when that is the case.
+#'   permutation probability of a complete reversal (|T| = 100 pp), the
+#'   smallest p-value that a complete reversal could attain in that condition;
+#'   because DC keeps only the sign of each mean difference, strongly dependent
+#'   features can make even a complete reversal non-significant, and
+#'   \code{p_min} shows when that is the case. Two branch quantities refine it
+#'   (added in 0.2.2): \code{T_attain}, the largest |T| that occurs in the
+#'   reference set, and \code{p_attain}, the permutation probability of
+#'   |T| >= \code{T_attain}, the smallest p-value attainable in that condition.
+#'   When a complete reversal occurs in the reference set
+#'   (\code{T_attain = 100}), \code{p_attain} equals \code{p_min}; with few
+#'   features the grid of T is coarse, |T| = 100 may never occur, and then
+#'   \code{p_attain} is the attainable minimum.
 #' @references Kimura A (2026). Metric-T: A permutation-based diagnostic for
 #'   directional fragility in EEG functional connectivity analysis.
 #'   Neuroscience Informatics 6:100286. doi:10.1016/j.neuri.2026.100286
@@ -170,13 +178,20 @@ metric_t <- function(features, group, comparisons = NULL, control = NULL,
     T_perm[, i] <- as.vector((cc$cw - cc$cm) * scale)
     if (is.function(progress) && i %% tick == 0L) progress(i / n_perm)
   }
+  aT <- abs(T_perm)
+  # largest |T| in the reference set (the observed labelling is part of it)
+  T_attain <- pmax(apply(aT, 1L, max), abs(T_obs))
   if (isTRUE(exact)) {
-    p_raw <- rowSums(abs(T_perm) >= abs(T_obs)) / n_perm
-    p_min <- pmax(rowSums(abs(T_perm) >= 100 - 1e-9), 1) / n_perm
+    p_raw <- rowSums(aT >= abs(T_obs)) / n_perm
+    # permutation probability of a complete reversal (|T| = 100 pp)
+    p_min <- pmax(rowSums(aT >= 100 - 1e-9), 1) / n_perm
+    # smallest p-value attainable in this reference set (|T| >= T_attain)
+    p_attain <- rowSums(aT >= T_attain - 1e-9) / n_perm
   } else {
-    p_raw <- (1 + rowSums(abs(T_perm) >= abs(T_obs))) / (n_perm + 1)
+    p_raw <- (1 + rowSums(aT >= abs(T_obs))) / (n_perm + 1)
     # smallest p-value any observed T could attain in this condition (|T| = 100 pp)
-    p_min <- (1 + rowSums(abs(T_perm) >= 100 - 1e-9)) / (n_perm + 1)
+    p_min <- (1 + rowSums(aT >= 100 - 1e-9)) / (n_perm + 1)
+    p_attain <- (1 + rowSums(aT >= T_attain - 1e-9)) / (n_perm + 1)
   }
 
   cmp_lab <- paste(cmp[, 1], "vs", cmp[, 2])
@@ -190,6 +205,8 @@ metric_t <- function(features, group, comparisons = NULL, control = NULL,
     reversal = as.vector((DCw - 50) * (DCm - 50) < 0),
     p_raw = p_raw,
     p_min = p_min,
+    T_attain = T_attain,
+    p_attain = p_attain,
     p_bonferroni = p.adjust(p_raw, "bonferroni"),
     p_holm = p.adjust(p_raw, "holm"),
     q_BH = p.adjust(p_raw, "BH"),
@@ -237,6 +254,7 @@ print.metricT <- function(x, digits = 1, ...) {
                     Reversal = ifelse(t$reversal, "YES", ""),
                     p = formatC(t$p_raw, format = "f", digits = 3),
                     p_min = formatC(t$p_min, format = "f", digits = 3),
+                    p_attain = formatC(t$p_attain, format = "f", digits = 3),
                     p_Holm = formatC(t$p_holm, format = "f", digits = 3),
                     q_BH = formatC(t$q_BH, format = "f", digits = 3),
                     p_WY = ifelse(is.na(t$p_WY), "", formatC(t$p_WY, format = "f", digits = 3)),
@@ -245,9 +263,14 @@ print.metricT <- function(x, digits = 1, ...) {
   nrev <- sum(t$reversal)
   cat("\nDirectional reversals (DC values on opposite sides of 50%): ", nrev, " of ",
       nrow(t), " conditions\n", sep = "")
-  nf <- sum(t$p_min > 0.05)
+  nf <- sum(t$p_min > 0.05 & t$T_attain >= 100 - 1e-9)
   if (nf) cat("Note: in ", nf, " condition(s) even |T| = 100 pp could not reach p <= 0.05 (p_min > 0.05):\n",
               "      channel pairs vary in unison across subjects, so a large p there is not evidence of stability.\n", sep = "")
+  nc <- sum(t$T_attain < 100 - 1e-9)
+  if (nc) cat("Note: in ", nc, " condition(s) no assignment produced a complete reversal (T_attain < 100 pp);\n",
+              "      there the attainable minimum is p_attain, not p_min",
+              if (any(t$T_attain < 100 - 1e-9 & t$p_attain > 0.05)) " (p_attain > 0.05 in at least one)" else "",
+              ".\n", sep = "")
   invisible(x)
 }
 

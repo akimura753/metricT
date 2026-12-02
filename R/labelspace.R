@@ -105,9 +105,12 @@ print.mt_label_space <- function(x, digits = 2, ...) {
 #'   the integer positions of the subjects in group 1.
 #' @return Data frame with one row per band: \code{T}, the two DC values,
 #'   \code{share_all} (complete space), \code{p_exact} (same group sizes),
-#'   \code{p_min} (smallest attainable \code{p_exact}: the share of those
-#'   labellings with |T| = 100 pp, as in \code{\link{metric_t}}) and the number
-#'   of labellings with the same group sizes.
+#'   \code{p_min} (the share of those labellings with |T| = 100 pp, a complete
+#'   reversal, as in \code{\link{metric_t}}), \code{T_attain} (the largest |T|
+#'   among those labellings), \code{p_attain} (the share with |T| >=
+#'   \code{T_attain}, the smallest attainable \code{p_exact}; equal to
+#'   \code{p_min} when \code{T_attain = 100}) and the number of labellings with
+#'   the same group sizes.
 #' @examples
 #' sim <- mt_simulate(n = c(A = 5, B = 5), n_ch = 4, n_epochs = 8, seed = 1)
 #' sp <- mt_label_space(sim$features)
@@ -132,6 +135,8 @@ mt_locate <- function(space, group1) {
                share_all = mean(a >= t0 - tol),
                p_exact = mean(a[same] >= t0 - tol),
                p_min = max(sum(a[same] >= 100 - tol), 1) / sum(same),
+               T_attain = max(a[same]),
+               p_attain = mean(a[same] >= max(a[same]) - tol),
                n_same_size = sum(same),
                stringsAsFactors = FALSE)
   })
@@ -186,8 +191,9 @@ mt_locate <- function(space, group1) {
 #'   features (columns), tested in addition to the bands as pooled sets across bands.
 #' @param seed Random seed for sampled arrangements.
 #' @return An object of class \code{"metricT_trend"}: a list with \code{table}
-#'   (covariate, band, DC values, T, two-sided \code{p}, smallest attainable
-#'   \code{p_min}, and \code{p_family}, the max-|T| adjusted p over all bands and
+#'   (covariate, band, DC values, T, two-sided \code{p}, \code{p_min} (the
+#'   permutation probability of |T| = 100 pp), \code{T_attain} and \code{p_attain}
+#'   (the largest |T| in the reference set and the smallest attainable p), and \code{p_family}, the max-|T| adjusted p over all bands and
 #'   covariates), \code{n_perm}, \code{exact} and the stratum sizes.
 #' @seealso \code{\link{metric_t}}, \code{\link{mt_label_space}}
 #' @examples
@@ -266,6 +272,8 @@ metric_t_trend <- function(features, x, strata = NULL, method = c("rank", "linea
   obs$T <- Tall[1L, ]
   obs$p <- vapply(seq_len(ncol(A)), function(i) cnt(A[, i], A[1L, i]), 0)
   obs$p_min <- vapply(seq_len(ncol(A)), function(i) max(cnt(A[, i], 100), 1 / B), 0)
+  obs$T_attain <- apply(A, 2L, max)
+  obs$p_attain <- vapply(seq_len(ncol(A)), function(i) cnt(A[, i], obs$T_attain[i]), 0)
   mx <- apply(A, 1L, max)
   obs$p_family <- vapply(A[1L, ], function(t0) cnt(mx, t0), 0)
   structure(list(table = obs, n_perm = if (exact) B else B - 1L, exact = exact, method = method,
