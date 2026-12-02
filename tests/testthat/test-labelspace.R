@@ -30,3 +30,32 @@ test_that("the trend version reduces to the two-group statistic and enumerates s
   expect_false(mc$exact)
   expect_equal(mc$table$T, tr2$table$T[tr2$table$covariate == "y"], tolerance = 1e-8)
 })
+
+test_that("p_attain extends p_min when a complete reversal cannot occur", {
+  # two features (K = 2): T moves in steps of 50 pp
+  mk <- function(w, m) list(f = list(wpli = w, msc = m))
+  set.seed(11)
+  n <- 7; g <- rep(c("A", "B"), c(3, 4))
+  w <- matrix(rnorm(n * 2), n, 2); m <- matrix(rnorm(n * 2), n, 2)
+  r <- metric_t(mk(w, m), g, comparisons = list(c("A", "B")), exact = TRUE, wy_family = "all", keep_null = TRUE)$table
+  aT <- abs(metric_t(mk(w, m), g, comparisons = list(c("A", "B")), exact = TRUE, wy_family = "all", keep_null = TRUE)$T_perm[1, ])
+  expect_equal(r$T_attain, max(aT))
+  expect_equal(r$p_attain, mean(aT >= max(aT) - 1e-9))
+  if (r$T_attain >= 100 - 1e-9) expect_equal(r$p_attain, r$p_min) else expect_true(r$p_attain > 0)
+  # identical metrics: T = 0 in every assignment, so the attainable minimum is 1
+  r0 <- metric_t(mk(w, w), g, comparisons = list(c("A", "B")), exact = TRUE, wy_family = "all")$table
+  expect_equal(r0$T_attain, 0)
+  expect_equal(r0$p_attain, 1)
+  expect_equal(r0$p_min, 1 / choose(7, 3))   # p_min keeps its definition (floored at 1/B)
+})
+
+test_that("p_attain equals p_min whenever a complete reversal occurs", {
+  sim <- mt_simulate(n = c(A = 4, B = 5), n_ch = 4, n_epochs = 6, seed = 3)
+  res <- metric_t(sim$features, sim$group, comparisons = list(c("A", "B")), exact = TRUE, wy_family = "all")$table
+  full <- res$T_attain >= 100 - 1e-9
+  expect_equal(res$p_attain[full], res$p_min[full], tolerance = 1e-12)
+  sp <- mt_label_space(sim$features)
+  loc <- mt_locate(sp, sim$group == "A")
+  expect_equal(loc$T_attain, res$T_attain, tolerance = 1e-8)
+  expect_equal(loc$p_attain, res$p_attain, tolerance = 1e-12)
+})
