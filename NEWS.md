@@ -13,6 +13,9 @@
   of 100/K pp, and with very few features (for example two time intervals in a
   country panel) |T| = 100 may never occur. It became visible when Metric-T was
   applied beyond EEG, to international comparisons with two features.
+* The SPSS syntax version (macro `!METRICT`, example and custom dialog) is now
+  installed with the package: `system.file("spss", package = "metricT")`. It
+  reports `p_min` as before; `T_attain` and `p_attain` are available in R.
 
 # metricT 0.2.1
 

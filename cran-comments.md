@@ -9,6 +9,8 @@ This is an update of metricT from 0.2.0 (on CRAN) to 0.2.2.
   which a complete reversal (|T| = 100 pp) may not occur in the reference set.
   Existing columns and their definitions are unchanged, so the update is
   backward compatible. See NEWS.md.
+  The companion SPSS syntax files are now installed under inst/spss (plain text
+  syntax and one small custom-dialog file; nothing is executed by R).
 
 ## Test environments
 * Ubuntu 24.04, R 4.3.3 (local): R CMD check --as-cran

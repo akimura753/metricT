@@ -35,7 +35,8 @@ install.packages("remotes")
 remotes::install_github("akimura753/metricT", build_vignettes = TRUE)
 ```
 
-An SPSS syntax version that runs without R is in the [`spss`](spss) folder.
+An SPSS syntax version that runs without R is in the [`inst/spss`](inst/spss) folder;
+in the installed package it is found with `system.file("spss", package = "metricT")`.
 
 ## Graphical interface
 
