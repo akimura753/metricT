@@ -1,110 +1,75 @@
-# metricT
+# Metric-T for IBM SPSS Statistics
 
-R implementation of **Metric-T**, a permutation-based diagnostic that flags when the
-reported direction of a group difference in EEG functional connectivity depends on the
-choice of metric (wPLI vs. MSC).
+SPSS syntax for **Metric-T**, T = DC(wPLI) − DC(MSC), with the exact two-group
+permutation test. It uses the SPSS matrix language only: no R, Python or
+extension is needed. It is a companion to the R package in this repository and
+uses the same definitions as `metric_t(..., exact = TRUE)`.
 
-Method: Kimura A (2026). *Metric-T: A permutation-based diagnostic for directional
-fragility in EEG functional connectivity analysis.* Neuroscience Informatics 6:100286.
-doi:10.1016/j.neuri.2026.100286
+| File | Content |
+|---|---|
+| `metricT.sps` | Defines the macro `!METRICT`. Run it once per session. |
+| `metricT_example.sps` | Self-contained example with simulated data. Open it and choose *Run > All*. |
+| `METRICT.spd` | Dialog box: choose the variables with the mouse, no syntax to write. |
 
-## When to use it
+## Dialog box (no syntax)
 
-Use Metric-T when you report that one group has higher (or lower) EEG connectivity than
-another and want to know whether that direction holds for both wPLI and MSC, or reverses
-between them. It is a diagnostic that sits next to a connectivity analysis, not a
-replacement for it. Input: wPLI and MSC feature matrices (subjects x channel pairs, one
-pair of matrices per frequency band), or preprocessed EEG from which metricT computes them.
+Install `METRICT.spd` once: *Extensions > Utilities > Install Custom Dialog
+(Compatibility mode)*, or double-click the file. The dialog then appears under
+*Analyze > Correlate > Metric-T (wPLI vs MSC)*. Open a data set with one row
+per subject, move the numeric group variable, the wPLI variables and the MSC
+variables into the three boxes, give the value of group 1 and the number of
+bands, and press *OK*. The dialog contains the whole computation; `metricT.sps`
+is not needed for it. Labels are available in English and Japanese.
 
-A step-by-step guide, including how to read `p_min` and the reversal flag, is in the
-vignette: `vignette("metricT")`.
+## Use with syntax
 
-## Install
+Run `metricT.sps` (*Run > All*); it only defines the macro and prints nothing.
+The file can be run again at any time. Then call the macro in one of two ways,
+for example by adding the call as the last line of the file.
 
-From CRAN:
+**From a feature table written by the R package** (`mt_write_features_csv()`).
+The macro reads the file itself, so nothing needs to be open:
 
-```r
-install.packages("metricT")
-install.packages("shiny")                      # only needed for the GUI
+```
+!METRICT FILE = "C:/data/features.csv"  NBANDS = 4  NFEAT = 10  G1 = "CB".
 ```
 
-Development version from GitHub:
+`NFEAT` is the number of features (channel pairs) per band, and `G1` is the
+label of group 1 in the `group` column; all other subjects form group 2.
 
-```r
-install.packages("remotes")
-remotes::install_github("akimura753/metricT", build_vignettes = TRUE)
+**From any data set that is open in SPSS** (`.sav`, Excel, CSV, ...), one row per
+subject, with a numeric group variable and the wPLI and MSC features as variables:
+
+```
+!METRICT GROUP = grp  G1 = 1  WPLI = (w1 TO w10)  MSC = (m1 TO m10)  NBANDS = 1.
 ```
 
-An SPSS syntax version that runs without R is in the [`spss`](spss) folder.
+`G1` is the value of the group variable that defines group 1; all other cases
+form group 2. The two variable lists must have the same length and order. With
+several bands, list band 1 first, then band 2, and so on, and give `NBANDS`.
+The variable names must be those of the open data set; the dialog box avoids
+typing them.
 
-## Graphical interface
+## Output
 
-```r
-metricT::run_metricT_app()
-```
+One row per band: DC(wPLI), DC(MSC), T, a reversal flag, the two-sided p-value
+over the label assignments, the smallest attainable p-value, and p-values
+adjusted over bands (Holm and Westfall–Young max-T). All assignments are
+enumerated when there are at most 200,000 (`MAXEXACT`); otherwise a Monte Carlo
+test with `NPERM` random assignments is used.
 
-Data sources: (1) built-in simulated demo; (2) a feature file, either `features.npz`
-from the published Python pipeline (read natively, no Python required) or a CSV table;
-(3) one CSV of preprocessed EEG per subject plus a participants table.
+## Scope and checks
 
-## Script
+The syntax covers the two-group test. The complete labelling space
+(`mt_label_space`), the stratified test for a continuous covariate
+(`metric_t_trend`) and the computation of wPLI and MSC from EEG signals are
+available in the R package only.
 
-```r
-library(metricT)
-dat <- mt_read_npz("metricT_out/features.npz")
-res <- metric_t(dat$features, dat$group,
-                comparisons = list(c("AD","CN"), c("FTD","CN"), c("AD","FTD")),
-                control = "CN", n_perm = 10000, seed = 42)
-res          # table: DC(wPLI), DC(MSC), T, reversal flag, p, adjusted p
-plot(res)    # DC bars with the 50% line
-```
+Results were compared with the R package (metricT 0.2.0) on simulated data and
+on the feature table of the reference paper: DC, T, p, the attainable minimum
+and the adjusted p-values agreed. Both call forms of the macro and the dialog box were
+run in IBM SPSS Statistics 27 (version 1.2); the syntax also runs in GNU PSPP 2.0.0.
 
-## Exact enumeration for small samples
-
-With few subjects the reference set of a permutation test is small enough to be
-enumerated completely, so no Monte Carlo error remains and the smallest attainable
-p-value is known for the design at hand. Three functions share this idea.
-
-```r
-## 1. Exact two-group test: every assignment of the group labels
-res <- metric_t(dat$features, dat$group, comparisons = list(c("A", "B")),
-                exact = TRUE, wy_family = "all")
-
-## 2. The complete labelling space: Metric-T for all 2^n - 2 two-group labellings
-sp <- mt_label_space(dat$features)
-sp                                   # SD of T, effective number of features, reversal share
-mt_locate(sp, dat$group == "A")      # the observed labelling: T, exact p, p_min
-mt_locate(sp, session == "day1")     # any other split: a batch, a cut-point, an exclusion
-
-## 3. A continuous covariate, permuted only within strata (e.g. recording sessions)
-tr <- metric_t_trend(dat$features, years, strata = session)
-tr                                   # T, exact p, family-wise adjusted p
-```
-
-* `mt_label_space()` places the observed labelling, alternative group definitions and
-  nuisance splits (such as recording sessions) on one distribution. Its summary reports
-  the effective number of independent features, `2500 / Var(DC)`, and how often DC(wPLI)
-  and DC(MSC) fall on opposite sides of 50% under arbitrary labelling.
-* `metric_t_trend()` defines direction consistency as the percentage of features
-  positively associated with the covariate. Stratum contributions are additive, so the
-  complete reference set (the product of the stratum factorials) is obtained from the
-  sum of the stratum factorials evaluations.
-* A runnable example on simulated data is in `inst/examples/label_space.R`.
-
-## Notes
-
-* Core functions use base R only (FFT via `stats::mvfft`).
-* Preprocessing (filtering, artifact removal, re-referencing) is done upstream;
-  the package starts from epoched signals or from wPLI/MSC feature matrices.
-* Ties between permuted and observed |T| are resolved exactly (integer counts).
-* `p_min` reports the smallest p-value attainable in a condition. DC keeps only the
-  sign of each mean difference, so when channel pairs vary in unison across subjects
-  even |T| = 100 pp may not reach significance; a large p is then not evidence that
-  the direction is stable.
-
-## Citation
-
-Kimura A (2026). Metric-T: A permutation-based diagnostic for directional fragility in
-EEG functional connectivity analysis. *Neuroscience Informatics* 6:100286.
-[doi:10.1016/j.neuri.2026.100286](https://doi.org/10.1016/j.neuri.2026.100286)
-(`citation("metricT")` in R).
+Reference: Kimura A (2026). Metric-T: a permutation-based diagnostic for
+directional fragility in EEG functional connectivity analysis. *Neuroscience
+Informatics* 6:100286. doi:10.1016/j.neuri.2026.100286

@@ -1,7 +1,7 @@
 Package: metricT
 Type: Package
 Title: Directional Fragility Diagnostics for EEG Connectivity
-Version: 0.2.1
+Version: 0.2.2
 Authors@R: person("Akira", "Kimura", email = "a-kimura@paz.ac.jp",
     role = c("aut", "cre"), comment = c(ORCID = "0000-0003-0220-5678"))
 Description: Implements Metric-T, a permutation-based diagnostic that flags
