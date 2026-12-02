@@ -128,7 +128,7 @@ conditions together (`"all"`).
 The results table is available as a data frame:
 
 ```{r}
-head(as.data.frame(res)[, c("band", "DC_wPLI", "DC_MSC", "T", "reversal", "p_raw", "p_min", "p_WY")])
+head(as.data.frame(res)[, c("band", "DC_wPLI", "DC_MSC", "T", "reversal", "p_raw", "p_min", "T_attain", "p_attain", "p_WY")])
 ```
 
 ```{r}
@@ -151,6 +151,12 @@ plot(res)
   |T| = 100 pp non-significant. **If `p_min` exceeds your alpha, a large p-value is
   not evidence that the direction is stable**; the design simply cannot detect
   fragility there.
+* **T_attain, p_attain** (from 0.2.2): `p_min` is the permutation probability of a
+  complete reversal (|T| = 100 pp). With few features the grid of T is coarse
+  (steps of 100/K pp), and a complete reversal may never occur in the reference set.
+  `T_attain` is the largest |T| that does occur and `p_attain` the probability of
+  reaching it, the smallest p-value attainable in that condition. When
+  `T_attain = 100`, `p_attain` equals `p_min`.
 
 ## Small samples: exact enumeration
 
