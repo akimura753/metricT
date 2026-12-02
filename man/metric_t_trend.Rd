@@ -42,8 +42,9 @@ features (columns), tested in addition to the bands as pooled sets across bands.
 }
 \value{
 An object of class \code{"metricT_trend"}: a list with \code{table}
-  (covariate, band, DC values, T, two-sided \code{p}, smallest attainable
-  \code{p_min}, and \code{p_family}, the max-|T| adjusted p over all bands and
+  (covariate, band, DC values, T, two-sided \code{p}, \code{p_min} (the
+  permutation probability of |T| = 100 pp), \code{T_attain} and \code{p_attain}
+  (the largest |T| in the reference set and the smallest attainable p), and \code{p_family}, the max-|T| adjusted p over all bands and
   covariates), \code{n_perm}, \code{exact} and the stratum sizes.
 }
 \description{

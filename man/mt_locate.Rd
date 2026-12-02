@@ -15,9 +15,12 @@ the integer positions of the subjects in group 1.}
 \value{
 Data frame with one row per band: \code{T}, the two DC values,
   \code{share_all} (complete space), \code{p_exact} (same group sizes),
-  \code{p_min} (smallest attainable \code{p_exact}: the share of those
-  labellings with |T| = 100 pp, as in \code{\link{metric_t}}) and the number
-  of labellings with the same group sizes.
+  \code{p_min} (the share of those labellings with |T| = 100 pp, a complete
+  reversal, as in \code{\link{metric_t}}), \code{T_attain} (the largest |T|
+  among those labellings), \code{p_attain} (the share with |T| >=
+  \code{T_attain}, the smallest attainable \code{p_exact}; equal to
+  \code{p_min} when \code{T_attain = 100}) and the number of labellings with
+  the same group sizes.
 }
 \description{
 Reports Metric-T for one labelling and the share of labellings whose

@@ -51,10 +51,18 @@ proportions over that complete reference set. Feasible for small samples
 \value{
 Object of class \code{metricT}: \code{table} (one row per
   condition), \code{T_perm}, and settings. Column \code{p_min} is the
-  smallest p-value attainable in that condition (the permutation
-  probability of |T| = 100 pp); because DC keeps only the sign of each
-  mean difference, strongly dependent features can make even a complete
-  reversal non-significant, and \code{p_min} shows when that is the case.
+  permutation probability of a complete reversal (|T| = 100 pp), the
+  smallest p-value that a complete reversal could attain in that condition;
+  because DC keeps only the sign of each mean difference, strongly dependent
+  features can make even a complete reversal non-significant, and
+  \code{p_min} shows when that is the case. Two branch quantities refine it
+  (added in 0.2.2): \code{T_attain}, the largest |T| that occurs in the
+  reference set, and \code{p_attain}, the permutation probability of
+  |T| >= \code{T_attain}, the smallest p-value attainable in that condition.
+  When a complete reversal occurs in the reference set
+  (\code{T_attain = 100}), \code{p_attain} equals \code{p_min}; with few
+  features the grid of T is coarse, |T| = 100 may never occur, and then
+  \code{p_attain} is the attainable minimum.
 }
 \description{
 For every comparison x band condition, computes DC(wPLI), DC(MSC) and
