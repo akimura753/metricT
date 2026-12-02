@@ -101,6 +101,10 @@ tr                                   # T, exact p, family-wise adjusted p
   sign of each mean difference, so when channel pairs vary in unison across subjects
   even |T| = 100 pp may not reach significance; a large p is then not evidence that
   the direction is stable.
+* `p_min` is the permutation probability of a complete reversal (|T| = 100 pp).
+  From 0.2.2, `T_attain` (the largest |T| in the reference set) and `p_attain` (the
+  smallest attainable p) extend it for designs with few features, in which a complete
+  reversal may never occur; when `T_attain = 100` the two p-values coincide.
 
 ## Citation
 
